@@ -27,30 +27,33 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
-    const { id, isActive } = await request.json();
-    if (!id) {
-      return NextResponse.json({ error: "ID is required" }, { status: 400 });
-    }
+    const body = await request.json();
+    const { id, isActive } = body;
+    if (!id) return NextResponse.json({ error: "ID required" }, { status: 400 });
+
     const [updated] = await db
       .update(users)
-      .set({ isActive: isActive === undefined ? true : !!isActive, updatedAt: new Date() })
+      .set({
+        isActive: isActive !== undefined ? Boolean(isActive) : true,
+        updatedAt: new Date(),
+      })
       .where(eq(users.id, id))
       .returning();
+
     return NextResponse.json(updated);
   } catch (error) {
     console.error("Update customer error:", error);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to update customer" }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest) {
   try {
     const { id } = await request.json();
-    if (!id) {
-      return NextResponse.json({ error: "ID is required" }, { status: 400 });
-    }
+    if (!id) return NextResponse.json({ error: "ID required" }, { status: 400 });
+
     await db.delete(users).where(eq(users.id, id));
-    return NextResponse.json({ success: true, message: "Customer deleted successfully" });
+    return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Delete customer error:", error);
     return NextResponse.json({ error: "Failed to delete customer" }, { status: 500 });

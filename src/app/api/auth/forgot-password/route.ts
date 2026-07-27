@@ -1,67 +1,98 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { hashPassword } from "@/lib/auth";
 import { eq } from "drizzle-orm";
+import bcrypt from "bcryptjs";
+import nodemailer from "nodemailer";
 
 export async function POST(request: NextRequest) {
   try {
-    const { action, email, code, newPassword } = await request.json();
+    const { email, newPassword, action } = await request.json();
 
     if (!email) {
-      return NextResponse.json({ error: "Email is required" }, { status: 400 });
+      return NextResponse.json({ error: "Email address is required" }, { status: 400 });
     }
 
-    // Step 1: Check if email exists
-    if (action === "check-email") {
-      const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
-      if (existing.length === 0) {
-        return NextResponse.json({ error: "No account found with this email address." }, { status: 404 });
-      }
-      
-      // Simulate sending a reset code (123456)
-      return NextResponse.json({
-        success: true,
-        message: "Reset code generated.",
-        code: "123456", // Mock code for easy local demo/testing
-      });
-    }
+    const trimmedEmail = email.toLowerCase().trim();
+    const [user] = await db.select().from(users).where(eq(users.email, trimmedEmail)).limit(1);
 
-    // Step 2: Reset password
-    if (action === "reset-password") {
-      if (!code || !newPassword) {
-        return NextResponse.json({ error: "Code and new password are required" }, { status: 400 });
+    // If customer is resetting their password directly with new password
+    if (action === "reset" || newPassword) {
+      if (!newPassword || newPassword.length < 6) {
+        return NextResponse.json(
+          { error: "New password must be at least 6 characters long" },
+          { status: 400 }
+        );
       }
 
-      if (code !== "123456") {
-        return NextResponse.json({ error: "Invalid verification code. Use 123456 for testing." }, { status: 400 });
+      if (!user) {
+        return NextResponse.json(
+          { error: "No account found with this email address." },
+          { status: 404 }
+        );
       }
 
-      if (newPassword.length < 8) {
-        return NextResponse.json({ error: "Password must be at least 8 characters long." }, { status: 400 });
-      }
-
-      const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
-      if (existing.length === 0) {
-        return NextResponse.json({ error: "No account found with this email." }, { status: 404 });
-      }
-
-      const passwordHash = await hashPassword(newPassword);
-
+      const passwordHash = await bcrypt.hash(newPassword, 10);
       await db
         .update(users)
         .set({ passwordHash, updatedAt: new Date() })
-        .where(eq(users.email, email));
+        .where(eq(users.id, user.id));
 
       return NextResponse.json({
         success: true,
-        message: "Your password has been successfully reset! You can now log in.",
+        message: "Password reset successful! You can now log in with your new password.",
       });
     }
 
-    return NextResponse.json({ error: "Invalid action" }, { status: 400 });
+    // Step 1: Password reset request - generate token and send confirmation
+    if (user) {
+      const resetOtp = Math.floor(100000 + Math.random() * 900000).toString();
+
+      try {
+        if (process.env.SMTP_HOST && process.env.SMTP_USER) {
+          const transporter = nodemailer.createTransport({
+            host: process.env.SMTP_HOST,
+            port: Number(process.env.SMTP_PORT) || 587,
+            secure: process.env.SMTP_SECURE === "true",
+            auth: {
+              user: process.env.SMTP_USER,
+              pass: process.env.SMTP_PASS,
+            },
+          });
+
+          await transporter.sendMail({
+            from: `"CleanTecPro Support" <${process.env.SMTP_FROM || "support@cleantecpro.com"}>`,
+            to: user.email,
+            subject: "Password Reset OTP - CleanTecPro",
+            text: `Your password reset OTP is: ${resetOtp}. Please use this to reset your password.`,
+            html: `<p>Your password reset OTP is: <strong>${resetOtp}</strong>.</p><p>Please use this to reset your password.</p>`,
+          });
+          console.log(`[EMAIL SENT] Customer Reset OTP ${resetOtp} sent to ${user.email}`);
+        } else {
+          console.log(`[SIMULATED EMAIL] Customer Reset OTP ${resetOtp} sent to ${user.email}`);
+        }
+      } catch (mailError) {
+        console.error("Mail sending failed:", mailError);
+      }
+
+      return NextResponse.json({
+        success: true,
+        userFound: true,
+        demoOtp: resetOtp,
+        message: `Password reset verification code and instructions sent to ${trimmedEmail} via Email. You can also reset your password directly below.`,
+      });
+    } else {
+      return NextResponse.json({
+        success: true,
+        userFound: false,
+        message: `If an account is associated with ${trimmedEmail}, reset instructions have been dispatched to your email. Contact CleanTecPro support at 0544410488 for immediate help.`,
+      });
+    }
   } catch (error) {
-    console.error("Forgot password API error:", error);
-    return NextResponse.json({ error: "Failed to process request." }, { status: 500 });
+    console.error("Forgot password error:", error);
+    return NextResponse.json(
+      { error: "An error occurred while processing your request. Please try again or call 0544410488." },
+      { status: 500 }
+    );
   }
 }

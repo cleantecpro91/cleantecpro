@@ -22,7 +22,7 @@ export async function PUT(request: NextRequest) {
     const updateData: Record<string, unknown> = { updatedAt: new Date() };
     if (status) updateData.status = status;
     if (adminResponse !== undefined) updateData.adminResponse = adminResponse;
-    if (quotedAmount !== undefined) updateData.quotedAmount = quotedAmount;
+    if (quotedAmount !== undefined) updateData.quotedAmount = String(quotedAmount);
     if (adminNotes !== undefined) updateData.adminNotes = adminNotes;
 
     const [updated] = await db.update(quotes).set(updateData).where(eq(quotes.id, id)).returning();
@@ -30,5 +30,18 @@ export async function PUT(request: NextRequest) {
   } catch (error) {
     console.error("Update quote error:", error);
     return NextResponse.json({ error: "Failed" }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const { id } = await request.json();
+    if (!id) return NextResponse.json({ error: "ID required" }, { status: 400 });
+
+    await db.delete(quotes).where(eq(quotes.id, id));
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Delete quote error:", error);
+    return NextResponse.json({ error: "Failed to delete quote" }, { status: 500 });
   }
 }

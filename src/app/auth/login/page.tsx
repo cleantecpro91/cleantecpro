@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BRAND } from "@/lib/data";
@@ -38,8 +37,8 @@ export default function LoginPage() {
     <section className="min-h-[80vh] flex items-center justify-center py-12 px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-block mb-5">
-            <Image src="/logo.webp" alt="CleanTecPro Logo" width={180} height={55} className="h-12 w-auto object-contain" priority />
+          <Link href="/" className="inline-flex items-center gap-2 mb-6">
+            <img src="/logo.webp" alt="CleanTecPro" className="h-12 w-auto" />
           </Link>
           <h1 className="text-2xl font-extrabold text-slate-900 mb-1">Welcome Back</h1>
           <p className="text-sm text-slate-500">Sign in to your {BRAND.shortName} account</p>
@@ -52,18 +51,37 @@ export default function LoginPage() {
             )}
             <div>
               <label className="form-label">Email Address</label>
-              <input type="email" required className="form-input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <input
+                type="email"
+                required
+                className="form-input"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
             </div>
             <div>
-              <div className="flex justify-between items-center mb-1">
+              <div className="flex items-center justify-between mb-1">
                 <label className="form-label !mb-0">Password</label>
-                <Link href="/auth/forgot-password" className="text-xs text-brand-600 hover:underline">
+                <Link
+                  href="/auth/forgot-password"
+                  className="text-xs text-brand-600 font-semibold hover:text-brand-700"
+                >
                   Forgot Password?
                 </Link>
               </div>
-              <input type="password" required className="form-input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+              <input
+                type="password"
+                required
+                className="form-input"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+              />
             </div>
-            <button type="submit" disabled={loading} className="btn-primary w-full !py-3 disabled:opacity-60">
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary w-full !py-3 disabled:opacity-60 cursor-pointer"
+            >
               {loading ? "Signing in..." : "Sign In"}
             </button>
           </form>

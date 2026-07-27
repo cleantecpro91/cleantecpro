@@ -17,101 +17,68 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { type, name, slug, description, emirateId, isPrimary, isActive } = body;
+    const { type, name, slug, emirateId, description } = body;
 
     if (!name || !slug) {
-      return NextResponse.json({ error: "Name and slug are required" }, { status: 400 });
+      return NextResponse.json({ error: "Name and slug required" }, { status: 400 });
     }
 
-    if (type === "city") {
-      if (!emirateId) {
-        return NextResponse.json({ error: "emirateId is required for city" }, { status: 400 });
-      }
-      const [newCity] = await db.insert(cities).values({
-        emirateId,
-        name,
-        slug,
-        description: description || "",
-        isActive: isActive === undefined ? true : !!isActive,
-      }).returning();
-      return NextResponse.json(newCity, { status: 201 });
-    } else {
-      // Create emirate
-      const [newEmirate] = await db.insert(emirates).values({
-        name,
-        slug,
-        description: description || "",
-        isPrimary: isPrimary === undefined ? false : !!isPrimary,
-        isActive: isActive === undefined ? true : !!isActive,
-      }).returning();
-      return NextResponse.json(newEmirate, { status: 201 });
+    if (type === "emirate") {
+      const [em] = await db
+        .insert(emirates)
+        .values({
+          name,
+          slug: slug.toLowerCase().replace(/[^a-z0-9-]/g, "-"),
+          description: description || "",
+          isActive: true,
+        })
+        .returning();
+      return NextResponse.json(em, { status: 201 });
     }
+
+    let targetEmirateId = emirateId;
+    if (!targetEmirateId) {
+      const [firstEm] = await db.select().from(emirates).limit(1);
+      if (firstEm) {
+        targetEmirateId = firstEm.id;
+      }
+    }
+
+    if (!targetEmirateId) {
+      return NextResponse.json({ error: "Emirate ID required" }, { status: 400 });
+    }
+
+    const [city] = await db
+      .insert(cities)
+      .values({
+        name,
+        slug: slug.toLowerCase().replace(/[^a-z0-9-]/g, "-"),
+        emirateId: targetEmirateId,
+        description: description || "",
+        isActive: true,
+      })
+      .returning();
+
+    return NextResponse.json(city, { status: 201 });
   } catch (error) {
     console.error("Create location error:", error);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
-  }
-}
-
-export async function PUT(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const { type, id, name, slug, description, emirateId, isPrimary, isActive } = body;
-
-    if (!id) {
-      return NextResponse.json({ error: "ID is required" }, { status: 400 });
-    }
-
-    if (type === "city") {
-      const updateData: Record<string, unknown> = {};
-      if (name !== undefined) updateData.name = name;
-      if (slug !== undefined) updateData.slug = slug;
-      if (description !== undefined) updateData.description = description;
-      if (emirateId !== undefined) updateData.emirateId = emirateId;
-      if (isActive !== undefined) updateData.isActive = !!isActive;
-
-      const [updated] = await db
-        .update(cities)
-        .set(updateData)
-        .where(eq(cities.id, id))
-        .returning();
-      return NextResponse.json(updated);
-    } else {
-      const updateData: Record<string, unknown> = {};
-      if (name !== undefined) updateData.name = name;
-      if (slug !== undefined) updateData.slug = slug;
-      if (description !== undefined) updateData.description = description;
-      if (isPrimary !== undefined) updateData.isPrimary = !!isPrimary;
-      if (isActive !== undefined) updateData.isActive = !!isActive;
-
-      const [updated] = await db
-        .update(emirates)
-        .set(updateData)
-        .where(eq(emirates.id, id))
-        .returning();
-      return NextResponse.json(updated);
-    }
-  } catch (error) {
-    console.error("Update location error:", error);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to create location" }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest) {
   try {
-    const { type, id } = await request.json();
-    if (!id) {
-      return NextResponse.json({ error: "ID is required" }, { status: 400 });
-    }
+    const { id, type } = await request.json();
+    if (!id) return NextResponse.json({ error: "ID required" }, { status: 400 });
 
-    if (type === "city") {
-      await db.delete(cities).where(eq(cities.id, id));
-      return NextResponse.json({ success: true, message: "City deleted successfully" });
-    } else {
+    if (type === "emirate") {
       await db.delete(emirates).where(eq(emirates.id, id));
-      return NextResponse.json({ success: true, message: "Emirate deleted successfully" });
+    } else {
+      await db.delete(cities).where(eq(cities.id, id));
     }
+    return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Delete location error:", error);
-    return NextResponse.json({ error: "Failed to delete" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to delete location" }, { status: 500 });
   }
 }
