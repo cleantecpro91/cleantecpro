@@ -38,7 +38,12 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <img src="/logo.webp" alt="CleanTecPro" className="h-12 w-auto" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center">
+              <span className="text-white font-bold text-lg">C</span>
+            </div>
+            <span className="text-xl font-extrabold text-brand-900">
+              Clean<span className="text-brand-600">Tec</span>Pro
+            </span>
           </Link>
           <h1 className="text-2xl font-extrabold text-slate-900 mb-1">Welcome Back</h1>
           <p className="text-sm text-slate-500">Sign in to your {BRAND.shortName} account</p>
@@ -51,37 +56,13 @@ export default function LoginPage() {
             )}
             <div>
               <label className="form-label">Email Address</label>
-              <input
-                type="email"
-                required
-                className="form-input"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-              />
+              <input type="email" required className="form-input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </div>
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="form-label !mb-0">Password</label>
-                <Link
-                  href="/auth/forgot-password"
-                  className="text-xs text-brand-600 font-semibold hover:text-brand-700"
-                >
-                  Forgot Password?
-                </Link>
-              </div>
-              <input
-                type="password"
-                required
-                className="form-input"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-              />
+              <label className="form-label">Password</label>
+              <input type="password" required className="form-input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
             </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary w-full !py-3 disabled:opacity-60 cursor-pointer"
-            >
+            <button type="submit" disabled={loading} className="btn-primary w-full !py-3 disabled:opacity-60">
               {loading ? "Signing in..." : "Sign In"}
             </button>
           </form>

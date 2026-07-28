@@ -39,7 +39,10 @@ export default function RegisterPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <img src="/logo.webp" alt="CleanTecPro" className="h-12 w-auto" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center">
+              <span className="text-white font-bold text-lg">C</span>
+            </div>
+            <span className="text-xl font-extrabold text-brand-900">Clean<span className="text-brand-600">Tec</span>Pro</span>
           </Link>
           <h1 className="text-2xl font-extrabold text-slate-900 mb-1">Create Your Account</h1>
           <p className="text-sm text-slate-500">Join {BRAND.shortName} for easy service booking</p>
