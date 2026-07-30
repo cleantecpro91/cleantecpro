@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { BRAND } from "@/lib/data";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import type { Metadata } from "next";
@@ -730,12 +731,18 @@ const POSTS: Record<string, BlogPost> = {
   },
 };
 
-const DEFAULT_CONTENT = `<h2>Article Coming Soon</h2><p>This article is being prepared by our content team. Check back soon for the full guide, or explore our other resources and services in the meantime.</p><p>In the meantime, if you need assistance with any home maintenance service, don't hesitate to <a href="/booking">book online</a> or <a href="/contact">contact us</a>.</p>`;
+// Only slugs with real content are prerendered. Anything else 404s so Google
+// never sees a thin placeholder page returning HTTP 200.
+export function generateStaticParams() {
+  return Object.keys(POSTS).map((slug) => ({ slug }));
+}
+
+export const dynamicParams = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const post = POSTS[slug];
-  if (!post) return { title: "Blog Post" };
+  if (!post) return { title: "Blog Post", robots: { index: false, follow: false } };
   return {
     title: post.metaTitle || post.title,
     description: post.metaDescription || post.title,
@@ -753,15 +760,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const post = POSTS[slug] || {
-    title: slug.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" "),
-    category: "General",
-    date: "2025-01-01",
-    readTime: "5 min",
-    metaTitle: "",
-    metaDescription: "",
-    content: DEFAULT_CONTENT,
-  };
+  const post = POSTS[slug];
+  if (!post) notFound();
 
   const articleSchema = {
     "@context": "https://schema.org",

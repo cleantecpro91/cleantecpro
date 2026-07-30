@@ -10,6 +10,13 @@ import {
   UAE_EMIRATES,
 } from "@/lib/data";
 import { getServiceAbout } from "@/lib/service-content";
+import {
+  getServiceTagline,
+  getServiceClosing,
+  getServiceIncludes,
+  getServiceProcess,
+  getServiceFaqs,
+} from "@/lib/service-page-content";
 import Breadcrumbs from "@/components/layout/Breadcrumbs";
 import type { Metadata } from "next";
 
@@ -41,15 +48,10 @@ export async function generateMetadata({
   };
 }
 
-const FAQ_DATA: Record<string, { q: string; a: string }[]> = {
-  _default: [
-    { q: "How do I book this service?", a: `You can book online through our booking page, request a free quote, or reach us on WhatsApp at ${BRAND.phoneFormatted}. We respond within minutes during business hours.` },
-    { q: "What areas do you serve?", a: "We serve all seven UAE emirates including Dubai, Sharjah, Abu Dhabi, Ajman, Ras Al Khaimah, Fujairah, Umm Al Quwain, and Al Ain. Our teams are locally positioned for fast response times." },
-    { q: "Are your technicians vetted?", a: "Yes. All our technicians are background-checked, professionally trained, and carry company identification. We only deploy experienced professionals for every service." },
-    { q: "What if I'm not satisfied with the service?", a: "We offer a satisfaction guarantee. If you're not happy with the quality of work, contact us within 24 hours and we will address the issue promptly at no additional cost." },
-    { q: "How is pricing determined?", a: "We provide transparent pricing with no hidden charges. The price shown is a starting rate. Final pricing depends on the scope of work and property size. You'll receive a clear quote before we begin." },
-  ],
-};
+// Per-service FAQ overrides. Anything not listed here falls back to the
+// category-specific set in service-page-content.ts rather than one shared
+// _default block, which is what made these pages near-duplicates.
+const FAQ_DATA: Record<string, { q: string; a: string }[]> = {};
 
 export default async function ServiceDetailPage({
   params,
@@ -67,7 +69,9 @@ export default async function ServiceDetailPage({
   if (!category || !subcategory || !service) notFound();
 
   const svc = service as Record<string, string | undefined>;
-  const faqs = FAQ_DATA[service.slug] || FAQ_DATA._default;
+  const faqs =
+    FAQ_DATA[service.slug] ||
+    getServiceFaqs(categorySlug, service.name, service.slug, service.price);
 
   // Related services from same subcategory
   const relatedServices = subcategory.services
@@ -144,8 +148,7 @@ export default async function ServiceDetailPage({
                 {service.name}
               </h1>
               <p className="text-white/90 text-base leading-relaxed mb-6 max-w-xl">
-                {svc.shortDescription ||
-                  `Professional ${service.name.toLowerCase()} service by vetted, experienced technicians. Available across all UAE emirates with transparent pricing and satisfaction guarantee.`}
+                {svc.shortDescription || getServiceTagline(categorySlug, service.name)}
               </p>
               <div className="flex flex-wrap gap-2 mb-6">
                 <span className="trust-badge !bg-white/10 !text-white/90">✅ Vetted Professionals</span>
@@ -232,9 +235,7 @@ export default async function ServiceDetailPage({
                     {getServiceAbout(service.slug) || svc.description ||
                       `${service.name} covers a range of tasks suited to residential and commercial properties across the UAE. Our technicians arrive with the correct tools and materials for the job, assess your specific situation on-site, and provide a clear quote before starting. Most standard jobs are completed in a single visit, with parts sourced locally for common brands found in UAE buildings.`}
                   </p>
-                  <p>
-                    At {BRAND.shortName}, we understand that every property has unique requirements. That is why our {service.name.toLowerCase()} service is tailored to meet your specific needs. We serve residential villas, apartments, offices, and commercial properties across the United Arab Emirates.
-                  </p>
+                  <p>{getServiceClosing(categorySlug, service.name)}</p>
                 </div>
               </div>
 
@@ -246,14 +247,7 @@ export default async function ServiceDetailPage({
                 <div className="grid sm:grid-cols-2 gap-3">
                   {(svc.whatsIncluded
                     ? svc.whatsIncluded.split("\n")
-                    : [
-                        "Professional assessment and consultation",
-                        "All necessary tools and materials",
-                        "Skilled and vetted technician",
-                        "Service completion and quality check",
-                        "Cleanup after work is done",
-                        "Post-service support",
-                      ]
+                    : getServiceIncludes(categorySlug, service.slug)
                   ).map((item, i) => (
                     <div key={i} className="flex items-start gap-2 text-sm text-slate-600">
                       <span className="text-accent-600 mt-0.5 shrink-0">✓</span>
@@ -272,14 +266,7 @@ export default async function ServiceDetailPage({
                   {(
                     svc.processSteps
                       ? svc.processSteps.split("\n")
-                      : [
-                          "Book your service online, by phone, or via WhatsApp",
-                          "We confirm your booking and assign a qualified technician",
-                          "Our technician arrives at your location at the scheduled time",
-                          "The service is completed with quality assurance checks",
-                          "You inspect the work and confirm satisfaction",
-                          "Payment is collected — online, cash, or bank transfer",
-                        ]
+                      : getServiceProcess(categorySlug)
                   ).map((step, i) => (
                     <div key={i} className="flex gap-3">
                       <div className="w-8 h-8 rounded-lg bg-brand-100 text-brand-700 font-bold text-sm flex items-center justify-center shrink-0">
